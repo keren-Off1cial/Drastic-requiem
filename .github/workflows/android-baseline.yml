@@ -1,0 +1,49 @@
+name: Build Android baseline (melonDS)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - ".github/workflows/android-baseline.yml"
+      - "docs/**"
+      - "README.md"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Drastic Requiem
+        uses: actions/checkout@v4
+
+      - name: Check out upstream melonDS Android with submodules
+        run: |
+          git clone --depth 1 --recurse-submodules https://github.com/rafaelvcaetano/melonDS-android.git upstream
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: upstream/gradle/libs.versions.toml
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Build baseline APK
+        working-directory: upstream
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:assembleGitHubProdDebug --no-daemon
+
+      - name: Upload baseline APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: melonds-android-baseline-not-requiem
+          path: upstream/app/build/outputs/apk/gitHubProd/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
