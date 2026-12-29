@@ -1,4 +1,4 @@
-name: Build Android baseline (melonDS)
+name: Build Drastic Requiem Android prototype
 
 on:
   workflow_dispatch:
@@ -19,9 +19,30 @@ jobs:
       - name: Check out Drastic Requiem
         uses: actions/checkout@v4
 
-      - name: Check out upstream melonDS Android with submodules
+      - name: Check out the melonDS Android foundation
         run: |
           git clone --depth 1 --recurse-submodules https://github.com/rafaelvcaetano/melonDS-android.git upstream
+
+      - name: Apply Requiem prototype identity
+        working-directory: upstream
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          gradle = Path("app/build.gradle.kts")
+          source = gradle.read_text()
+          old = 'applicationId = "me.magnum.melonds"'
+          new = 'applicationId = "org.drasticrequiem.android"'
+          if source.count(old) != 1:
+              raise SystemExit("Could not safely locate the upstream applicationId")
+          gradle.write_text(source.replace(old, new, 1))
+          strings = Path("app/src/main/res/values/strings.xml")
+          source = strings.read_text()
+          old = '<string name="app_name">melonDS</string>'
+          new = '<string name="app_name">Drastic Requiem</string>'
+          if source.count(old) != 1:
+              raise SystemExit("Could not safely locate the launcher app name")
+          strings.write_text(source.replace(old, new, 1))
+          PY
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
@@ -34,16 +55,16 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Build baseline APK
+      - name: Build prototype APK
         working-directory: upstream
         run: |
           chmod +x ./gradlew
           ./gradlew :app:assembleGitHubProdDebug --no-daemon
 
-      - name: Upload baseline APK
+      - name: Upload prototype APK
         uses: actions/upload-artifact@v4
         with:
-          name: melonds-android-baseline-not-requiem
+          name: drastic-requiem-android-prototype
           path: upstream/app/build/outputs/apk/gitHubProd/debug/*.apk
           if-no-files-found: error
           retention-days: 14
