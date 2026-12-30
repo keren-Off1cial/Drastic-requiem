@@ -42,6 +42,13 @@ jobs:
           if source.count(old) != 1:
               raise SystemExit("Could not safely locate the launcher app name")
           strings.write_text(source.replace(old, new, 1))
+          debug_strings = Path("app/src/debug/res/values/strings.xml")
+          source = debug_strings.read_text()
+          old = '<string name="app_name">melonDS Dev</string>'
+          new = '<string name="app_name">Drastic Requiem</string>'
+          if source.count(old) != 1:
+              raise SystemExit("Could not safely locate the debug launcher app name")
+          debug_strings.write_text(source.replace(old, new, 1))
           PY
 
       - name: Set up Java 21
