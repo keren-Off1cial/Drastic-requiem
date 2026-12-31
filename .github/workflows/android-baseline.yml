@@ -6,6 +6,7 @@ on:
     branches: [ main ]
     paths:
       - ".github/workflows/android-baseline.yml"
+      - "app/src/main/**"
       - "docs/**"
       - "README.md"
 
@@ -23,11 +24,12 @@ jobs:
         run: |
           git clone --depth 1 --recurse-submodules https://github.com/rafaelvcaetano/melonDS-android.git upstream
 
-      - name: Apply Requiem prototype identity
+      - name: Apply Requiem identity and launcher
         working-directory: upstream
         run: |
           python3 - <<'PY'
           from pathlib import Path
+
           gradle = Path("app/build.gradle.kts")
           source = gradle.read_text()
           old = 'applicationId = "me.magnum.melonds"'
@@ -35,6 +37,7 @@ jobs:
           if source.count(old) != 1:
               raise SystemExit("Could not safely locate the upstream applicationId")
           gradle.write_text(source.replace(old, new, 1))
+
           strings = Path("app/src/main/res/values/strings.xml")
           source = strings.read_text()
           old = '<string name="app_name">melonDS</string>'
@@ -42,6 +45,7 @@ jobs:
           if source.count(old) != 1:
               raise SystemExit("Could not safely locate the launcher app name")
           strings.write_text(source.replace(old, new, 1))
+
           debug_strings = Path("app/src/debug/res/values/strings.xml")
           source = debug_strings.read_text()
           old = '<string name="app_name">melonDS Dev</string>'
@@ -49,6 +53,22 @@ jobs:
           if source.count(old) != 1:
               raise SystemExit("Could not safely locate the debug launcher app name")
           debug_strings.write_text(source.replace(old, new, 1))
+
+          custom_screen = Path("../app/src/main/java/me/magnum/melonds/ui/romlist/ui/RequiemHomeScreen.kt")
+          destination = Path("app/src/main/java/me/magnum/melonds/ui/romlist/ui/RequiemHomeScreen.kt")
+          destination.write_text(custom_screen.read_text())
+
+          activity = Path("app/src/main/java/me/magnum/melonds/ui/romlist/RomListActivity.kt")
+          source = activity.read_text()
+          old_import = "import me.magnum.melonds.ui.romlist.ui.RomListScreen"
+          new_import = "import me.magnum.melonds.ui.romlist.ui.RequiemHomeScreen"
+          if source.count(old_import) != 1:
+              raise SystemExit("Could not safely locate the ROM list screen import")
+          source = source.replace(old_import, new_import, 1)
+          if source.count("                RomListScreen(") != 1:
+              raise SystemExit("Could not safely locate the ROM list screen call")
+          source = source.replace("                RomListScreen(", "                RequiemHomeScreen(", 1)
+          activity.write_text(source)
           PY
 
       - name: Set up Java 21
